@@ -1,97 +1,43 @@
 <?php
-  require_once 'functions.php';
-  require_once 'functions.php'; // Task 5 test: loading it twice causes no "function already defined" error
+require __DIR__ . '/connect.php';
+require __DIR__ . '/functions.php';
 
-  // Task 2: every module card is stored as its own array of details
-  $featuredCourses = [
-    [
-      "title" => "Full Stack Web Development",
-      "description" => "Learn semantic HTML5, modern CSS layouts (Flexbox & Grid), PHP, MySQL, and web security fundamentals.",
-      "image" => "https://picsum.photos/seed/frontend/600/300",
-      "alt" => "Responsive website layout wireframes on a monitor",
-      "tag" => "5CS045 · Featured",
-      "link" => "https://www.w3schools.com/html/",
-      "linkText" => "Open HTML & CSS Docs",
-      "featured" => true,
-      "category" => [
-        "Level" => "Beginner",
-        "Length" => "6 weeks"
-      ]
-    ],
-    [
-      "title" => "Relational Databases & SQL",
-      "description" => "Normalization, ER diagrams, joins, and PDO prepared statements for secure data access.",
-      "image" => "https://picsum.photos/seed/database/400/240",
-      "alt" => "Database schema diagram showing connected tables",
-      "tag" => "Database",
-      "link" => "https://www.w3schools.com/sql/",
-      "linkText" => "Review SQL Reference",
-      "featured" => false,
-      "category" => [
-        "Level" => "Intermediate",
-        "Length" => "5 weeks"
-      ]
-    ],
-    [
-      "title" => "Server-Side PHP",
-      "description" => "Build dynamic pages, handle form submissions, manage sessions, and structure MVC apps.",
-      "image" => "https://picsum.photos/seed/backend/400/240",
-      "alt" => "Server-side PHP code displayed in a text editor",
-      "tag" => "Backend",
-      "link" => "https://www.php.net/manual/en/",
-      "linkText" => "Visit PHP Manual",
-      "featured" => false,
-      "category" => [
-        "Level" => "Beginner",
-        "Length" => "4 weeks"
-      ]
-    ],
-    [
-      "title" => "Git & Server Deployment",
-      "description" => "Track weekly progress with Git branches and deploy live projects via SSH and SCP.",
-      "image" => "https://picsum.photos/seed/gitworkflow/400/240",
-      "alt" => "Version control branching workflow illustration",
-      "tag" => "Workflow",
-      "link" => "https://docs.github.com/en",
-      "linkText" => "Read GitHub Docs",
-      "featured" => false,
-      "category" => [
-        "Level" => "Advanced",
-        "Length" => "4 weeks"
-      ]
-    ]
-  ];
+$search  = trim($_GET['q'] ?? '');
+$filter  = trim($_GET['filter'] ?? '');
+$page    = max(1, (int) ($_GET['page'] ?? 1));
+$perPage = 10;
+$where   = [];
+$params  = [];
 
-  // Tasks 3 & 4: built-in array functions, called through reusable functions
-  $beginnerCourses  = getCoursesByLevel($featuredCourses, "Beginner"); // array_filter
-  $courseSummaries  = getCourseSummaries($featuredCourses);            // array_map
-  $totalWeeks       = getTotalWeeks($featuredCourses);                 // array_reduce
+if ($search !== '') {
+  $where[] = 'm.title LIKE :search';
+  $params['search'] = '%' . $search . '%';
+}
+if ($filter !== '') {
+  $where[] = 'm.level = :filter';
+  $params['filter'] = $filter;
+}
+$whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+$fromSql  = ' FROM studyhub_courses m';
+
+$count = $pdo->prepare('SELECT COUNT(*)' . $fromSql . $whereSql);
+$count->execute($params);
+$totalPages = max(1, (int) ceil((int) $count->fetchColumn() / $perPage));
+$page   = min($page, $totalPages);
+$offset = ($page - 1) * $perPage;
+
+$stmt = $pdo->prepare('SELECT m.id, m.title, m.description, m.level, m.weeks, m.tag, m.link, m.image'
+  . $fromSql . $whereSql . ' ORDER BY m.id DESC LIMIT :limit OFFSET :offset');
+foreach ($params as $key => $value) {
+  $stmt->bindValue(':' . $key, $value);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$rows = $stmt->fetchAll();
+
+require __DIR__ . '/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StudyHub | Student Learning Resource Platform</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-  <header class="site-header">
-    <div class="brand">
-      <h1>StudyHub</h1>
-      <p>CS Student Learning Platform</p>
-    </div>
-    <nav class="main-nav" aria-label="Primary Navigation">
-      <ul class="nav-links">
-        <li><a href="#modules">Modules</a></li>
-        <li><a href="#beginner">Beginner</a></li>
-        <li><a href="#resources">Study Guides</a></li>
-        <li><a href="#media">Lectures</a></li>
-        <li><a href="#announcements">Announcements</a></li>
-      </ul>
-    </nav>
-  </header>
 
   <div class="page-layout">
     <main>
@@ -107,54 +53,51 @@
         </figure>
       </section>
 
-      <!-- Task 2: all module cards printed with one foreach loop -->
       <section id="modules" class="content-section">
         <h2>Core Modules</h2>
-        <div class="card-grid">
-          <?php foreach ($featuredCourses as $course): ?>
-            <article class="card<?= $course["featured"] ? " featured-card" : "" ?>">
-              <img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>">
-              <div class="card-body">
-                <span class="tag"><?= $course["tag"] ?></span>
-                <h3><?= $course["title"] ?></h3>
-                <p><?= $course["description"] ?></p>
-                <p class="course-meta"><?= $course["category"]["Level"] ?> · <?= $course["category"]["Length"] ?></p>
-                <a href="<?= $course["link"] ?>" target="_blank" rel="noopener"><?= $course["linkText"] ?> &rarr;</a>
-              </div>
-            </article>
-          <?php endforeach; ?>
-        </div>
-      </section>
-
-      <!-- Task 3.1: array_filter (via getCoursesByLevel) -->
-      <section id="beginner" class="content-section">
-        <h2>Beginner Courses</h2>
-        <div class="card-grid">
-          <?php foreach ($beginnerCourses as $course): ?>
-            <article class="card">
-              <img src="<?= $course["image"] ?>" alt="<?= $course["alt"] ?>">
-              <div class="card-body">
-                <span class="tag"><?= $course["tag"] ?></span>
-                <h3><?= $course["title"] ?></h3>
-                <p><?= $course["description"] ?></p>
-                <p class="course-meta"><?= $course["category"]["Level"] ?> · <?= $course["category"]["Length"] ?></p>
-                <a href="<?= $course["link"] ?>" target="_blank" rel="noopener"><?= $course["linkText"] ?> &rarr;</a>
-              </div>
-            </article>
-          <?php endforeach; ?>
-        </div>
-      </section>
-
-      <!-- Task 3.2 & 3.3: array_map and array_reduce -->
-      <section id="glance" class="content-section">
-        <h2>Course at a Glance</h2>
-        <div class="resource-box">
-          <ul>
-            <?php foreach ($courseSummaries as $summary): ?>
-              <li><?= $summary ?></li>
+        <form method="get" action="index.php" class="search-form">
+          <input type="search" name="q" placeholder="Search by title" value="<?= e($search) ?>">
+          <select name="filter">
+            <option value="">All levels</option>
+            <?php foreach (LEVELS as $level): ?>
+              <option <?= $filter === $level ? 'selected' : '' ?>><?= $level ?></option>
             <?php endforeach; ?>
-          </ul>
-          <p class="total-time">Total study time: <?= formatDuration($totalWeeks) ?></p>
+          </select>
+          <button type="submit">Search</button>
+          <a href="index.php">Reset</a>
+        </form>
+
+        <?php if (!$rows): ?><p>No records found.</p><?php endif; ?>
+        <div class="card-grid">
+          <?php foreach ($rows as $row): ?>
+            <article class="card">
+              <?php if (!empty($row['image'])): ?>
+                <img src="uploads/<?= rawurlencode($row['image']) ?>" alt="<?= e($row['title']) ?>">
+              <?php endif; ?>
+              <div class="card-body">
+                <span class="tag"><?= e($row['tag']) ?></span>
+                <h3><?= e($row['title']) ?></h3>
+                <p><?= e($row['description']) ?></p>
+                <p class="course-meta"><?= e($row['level']) ?> · <?= e(formatDuration($row['weeks'])) ?></p>
+                <?php if (!empty($row['link'])): ?>
+                  <a href="<?= e($row['link']) ?>" target="_blank" rel="noopener">Open docs &rarr;</a>
+                <?php endif; ?>
+                <div class="card-actions">
+                  <a href="edit.php?id=<?= (int) $row['id'] ?>">Edit</a>
+                  <a href="delete.php?id=<?= (int) $row['id'] ?>">Delete</a>
+                </div>
+              </div>
+            </article>
+          <?php endforeach; ?>
+        </div>
+
+        <div class="pages">
+          <?php for ($i = 1; $i <= $totalPages; $i++):
+            $link = ['page' => $i];
+            if ($search !== '') $link['q'] = $search;
+            if ($filter !== '') $link['filter'] = $filter; ?>
+            <a class="<?= $i === $page ? 'current' : '' ?>" href="<?= e('index.php?' . http_build_query($link) . '#modules') ?>"><?= $i ?></a>
+          <?php endfor; ?>
         </div>
       </section>
 
@@ -208,6 +151,7 @@
       <section class="sidebar-block">
         <h2>Announcements</h2>
         <ul>
+          <li><strong>Week 4 Workshop:</strong> PHP, PDO and MySQL CRUD. Deploy to <code>~/workshops/week4/</code>.</li>
           <li><strong>Week 2 Workshop:</strong> PHP arrays, loops and functions. Deploy to <code>~/workshops/week2/</code>.</li>
           <li><strong>Week 1 Workshop:</strong> Deploy to <code>~/workshops/week1/</code> and push to GitHub.</li>
           <li><strong>Homework:</strong> Complete Flexbox Froggy (1–24) and CSS Grid Garden (1–28).</li>
@@ -228,9 +172,4 @@
     </aside>
   </div>
 
-  <footer class="site-footer">
-    <p>&copy; 2026 StudyHub · 5CS045 Full Stack Web Development Workshop</p>
-  </footer>
-
-</body>
-</html>
+<?php require __DIR__ . '/footer.php'; ?>

@@ -379,3 +379,19 @@ a:hover {
   font-weight: 700;
   color: #111827;
 }
+
+/* Week 4: forms, search, pagination */
+.form-page { max-width: 600px; margin: 1.5rem auto; padding: 0 1rem; }
+.form-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.5rem; }
+.form-card label { display: block; font-weight: 600; margin: .9rem 0 .25rem; }
+input, select, textarea, button { font: inherit; padding: .5rem .7rem; border: 1px solid #d1d5db; border-radius: 6px; }
+.form-card input, .form-card select, .form-card textarea { width: 100%; }
+button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+.form-card button { margin: 1.25rem .75rem 0 0; }
+.search-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1.25rem; }
+.card-actions { display: flex; gap: 1rem; margin-top: auto; }
+.pages { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+.pages a { padding: .35rem .75rem; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; }
+.pages a.current { background: #2563eb; color: #fff; }
+.errors, .error { color: #b91c1c; margin-bottom: .75rem; }
+.errors { padding-left: 1.2rem; }
