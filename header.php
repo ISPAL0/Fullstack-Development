@@ -20,12 +20,15 @@
         <li><a href="index.php#resources">Study Guides</a></li>
         <li><a href="index.php#media">Lectures</a></li>
         <li><a href="index.php#announcements">Announcements</a></li>
+<<<<<<< HEAD
         <?php if (isset($_SESSION['user_id'])): ?>
           <li><a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['username']) ?>)</a></li>
         <?php else: ?>
           <li><a href="login.php">Login</a></li>
           <li><a href="register.php">Register</a></li>
         <?php endif; ?>
+=======
+>>>>>>> 72be024bf4e7245cd9f3f6acc4fb15419071ad20
       </ul>
     </nav>
   </header>

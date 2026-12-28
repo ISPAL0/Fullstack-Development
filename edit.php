@@ -1,5 +1,8 @@
 <?php
+<<<<<<< HEAD
 require __DIR__ . '/auth_check.php';
+=======
+>>>>>>> 72be024bf4e7245cd9f3f6acc4fb15419071ad20
 require __DIR__ . '/connect.php';
 require __DIR__ . '/functions.php';
 $id = filter_var($_GET['id'] ?? '', FILTER_VALIDATE_INT);
